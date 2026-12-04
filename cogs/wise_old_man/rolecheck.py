@@ -1,13 +1,15 @@
 import os
 import requests
 from dotenv import load_dotenv
+import sys
 
 load_dotenv()
 
 endpoint = os.getenv('WOM_ENDPOINT')
 groupid = os.getenv('WOM_GROUPID')
 verification_code = os.getenv('WOM_GROUP_VERIFICATION_CODE')
-headers = {'user-agent': os.getenv('WOM_USER_AGENT')}
+wom_headers = {'user-agent': os.getenv('WOM_USER_AGENT')}
+jagex_headers = {'user-agent': os.getenv('JAGEX_USER_AGENT')}
 
 def rank_emoji(rank):
     # Goes off the current assumption that the clan ranks in discord
@@ -87,25 +89,43 @@ def append_rank_discord_emojis(group):
             user['current_rank_emoji'] = rank_emoji(user['current_rank'])
             user['determined_rank_emoji'] = rank_emoji(user['determined_rank'])
 
+def jagex_hiscore_api(username, instance='hiscore_oldschool'):
+    url = f'https://secure.runescape.com/m={instance}/index_lite.json?player={username}'
+    response = requests.get(url, jagex_headers)
+    if not response.ok:
+        return False
+    data = response.json()
+    return data
+
 def append_total_levels(group):
     hiscores_endpoint = f'/{groupid}/hiscores?metric=overall&limit=10000'
     url = endpoint + hiscores_endpoint
-    response = requests.get(url, headers)
+    response = requests.get(url, wom_headers)
     player_data = response.json()
 
     for player_obj in player_data:
         player = player_obj['player']
         data = player_obj['data']
+
         id = player['id']
+        username = player['username']
+        total_level = data['level']
         player_dict = group[id]
 
-        player_dict['total'] = data['level']
-        #player_dict['lastChangedAt'] = player['lastChangedAt']
+        if total_level == 33:
+            hcw = 'hiscore_oldschool_hardcore_mains'
+            hcw_data = jagex_hiscore_api(username, instance=hcw)
+
+            if hcw_data:
+                hcw_total = hcw_data['skills'][0]['level']
+                total_level = hcw_total
+
+        player_dict['total'] = total_level
 
 def get_user_roles(rank=None):
     group_details_endpoint = f'/{groupid}'
     url = endpoint + group_details_endpoint
-    response = requests.get(url, headers)
+    response = requests.get(url, wom_headers)
 
     group_details = response.json()
     memberships = group_details['memberships']
@@ -134,7 +154,7 @@ def bulk_update_outdated_users():
     json_data = {'verificationCode': verification_code}
     url = endpoint + update_endpoint
 
-    response = requests.post(url, headers=headers, json=json_data)
+    response = requests.post(url, headers=wom_headers, json=json_data)
 
     return response.json()['message']
 
@@ -170,10 +190,9 @@ def get_members_with_ranks():
 
 
 if __name__ == '__main__':
-    #for user, values in get_user_roles().items():
-    #    print(values['username'])
-    for v in get_members_with_ranks():
-        if v[1].startswith('t'):
-            print(v)
+    group_details = get_user_roles()
+    append_total_levels(group_details)
 
+    for id, values in group_details.items():
+        print(f'{id}: {values}')
 
