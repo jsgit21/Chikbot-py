@@ -3,14 +3,15 @@ import re
 
 from discord.ext import commands
 
-from shared.emojis import CHICKEN_EMOJI, EGG_EMOJI, HATCHLING_EMOJI, ROOSTER_EMOJI
+from shared.emojis import CHICKEN_EMOJI, CHIKBOT_EMOJI, EGG_EMOJI, HATCHLING_EMOJI, ROOSTER_EMOJI
 
-REACTION_ODDS = 4
+REACTION_ODDS = 10
 
 EMOJI_WORDS = {
     EGG_EMOJI: ["egg"],
     ROOSTER_EMOJI: ["cock", "rooster"],
     HATCHLING_EMOJI: ["scared", "coward"],
+    CHIKBOT_EMOJI: ["ai"],
     CHICKEN_EMOJI: ["chicken", "cluck", "bawk", "feathers", "poultry", "peck"],
 }
 
