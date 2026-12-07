@@ -5,44 +5,24 @@ from discord.ext import commands
 
 from shared.emojis import CHICKEN_EMOJI, CHIKBOT_EMOJI, EGG_EMOJI, HATCHLING_EMOJI, ROOSTER_EMOJI
 
-def _flatten(emoji_words: dict) -> dict:
-    flat = {}
-    for emoji, words in emoji_words.items():
-        for word in words:
-            flat[word] = emoji
-    return flat
+REACTION_ODDS = 10
 
-
-SUBSTRING_EMOJI_WORDS = {
-    EGG_EMOJI: ["eggs"],
+EMOJI_WORDS = {
+    EGG_EMOJI: ["egg"],
     ROOSTER_EMOJI: ["cock", "rooster"],
     HATCHLING_EMOJI: ["scared", "coward"],
+    CHIKBOT_EMOJI: ["ai"],
     CHICKEN_EMOJI: ["chicken", "cluck", "bawk", "feathers", "poultry", "peck"],
 }
-SUBSTRING_WORD_EMOJIS = _flatten(SUBSTRING_EMOJI_WORDS)
 
-WHOLE_EMOJI_WORDS = {
-    EGG_EMOJI: ["egg"],
-    CHIKBOT_EMOJI: ["bot", "ai"],
-    CHICKEN_EMOJI: ["corp", "corporeal beast", "kree", "kree'arra"],
-}
-WHOLE_WORD_EMOJIS = _flatten(WHOLE_EMOJI_WORDS)
-
-_WHOLE_WORD_PATTERNS = {
-    word: re.compile(rf"\b{re.escape(word)}\b", re.IGNORECASE)
-    for word in WHOLE_WORD_EMOJIS
+_WORD_PATTERNS = {
+    emoji: re.compile(rf"\b({'|'.join(map(re.escape, words))})\b", re.IGNORECASE)
+    for emoji, words in EMOJI_WORDS.items()
 }
 
 
 def matching_emojis(content: str) -> set:
-    lowered = content.lower()
-    emojis = {emoji for word, emoji in SUBSTRING_WORD_EMOJIS.items() if word in lowered}
-    emojis |= {
-        WHOLE_WORD_EMOJIS[word]
-        for word, pattern in _WHOLE_WORD_PATTERNS.items()
-        if pattern.search(content)
-    }
-    return emojis
+    return {emoji for emoji, pattern in _WORD_PATTERNS.items() if pattern.search(content)}
 
 
 class Chicken_Reactions(commands.Cog):
@@ -54,7 +34,7 @@ class Chicken_Reactions(commands.Cog):
         if message.author.bot:
             return
         emojis = matching_emojis(message.content)
-        if emojis:
+        if emojis and random.randint(1, REACTION_ODDS) == 1:
             await message.add_reaction(random.choice(list(emojis)))
 
 
