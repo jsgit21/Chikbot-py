@@ -100,7 +100,7 @@ def jagex_hiscore_api(username, instance='hiscore_oldschool'):
 def append_total_levels(group):
     hiscores_endpoint = f'/{groupid}/hiscores?metric=overall&limit=10000'
     url = endpoint + hiscores_endpoint
-    response = requests.get(url, wom_headers)
+    response = requests.get(url, headers=wom_headers)
     player_data = response.json()
 
     for player_obj in player_data:
@@ -125,7 +125,7 @@ def append_total_levels(group):
 def get_user_roles(rank=None):
     group_details_endpoint = f'/{groupid}'
     url = endpoint + group_details_endpoint
-    response = requests.get(url, wom_headers)
+    response = requests.get(url, headers=wom_headers)
 
     group_details = response.json()
     memberships = group_details['memberships']
