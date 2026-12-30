@@ -91,7 +91,7 @@ def append_rank_discord_emojis(group):
 
 def jagex_hiscore_api(username, instance='hiscore_oldschool'):
     url = f'https://secure.runescape.com/m={instance}/index_lite.json?player={username}'
-    response = requests.get(url, jagex_headers)
+    response = requests.get(url, headers=jagex_headers)
     if not response.ok:
         return False
     data = response.json()
