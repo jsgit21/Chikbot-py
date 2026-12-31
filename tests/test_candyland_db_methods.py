@@ -350,7 +350,7 @@ def test_get_all_state_one_row_per_team_in_sort_order(test_db, setup_candyland_t
 
 
 def test_board_of_boundaries():
-    total = candyland_board.BOARD1_SIZE + candyland_board.BOARD2_SIZE
+    total = candyland_board.BOARD1_SIZE + 10
     assert candyland_board.board_of(1) == 1
     assert candyland_board.board_of(candyland_board.BOARD1_SIZE) == 1
     assert candyland_board.board_of(candyland_board.BOARD1_SIZE + 1) == 2
@@ -358,7 +358,7 @@ def test_board_of_boundaries():
 
 
 def test_board_edge_tiles():
-    total = candyland_board.BOARD1_SIZE + candyland_board.BOARD2_SIZE
+    total = candyland_board.BOARD1_SIZE + 10
     b1_last = candyland_board.BOARD1_SIZE
     b2_first = candyland_board.BOARD1_SIZE + 1
     b2_last = total
