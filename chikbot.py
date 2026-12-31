@@ -27,6 +27,7 @@ chikbot.load_extension('cogs.runescape_logger.runescape_logger')
 chikbot.load_extension('cogs.chicken_reactions.chicken_reactions_cog')
 # chikbot.load_extension('cogs.roll_dice.roll_dice_cog')  # disabled for the candyland event
 chikbot.load_extension('cogs.candyland.candyland_cog')
+chikbot.load_extension('cogs.site_posts.site_posts_cog')
 
 
 def get_random_emoji() -> discord.Emoji:

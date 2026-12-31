@@ -107,6 +107,9 @@ def cog(monkeypatch):
     monkeypatch.setenv('EVENTS_CHANNEL', '1')
     monkeypatch.setenv('MODERATOR_CHANNEL', '2')
     monkeypatch.setenv('PERSONAL_DEV_CHANNEL', '3')
+    monkeypatch.setenv('SITE_API_BASE', 'http://site')
+    monkeypatch.setenv('SITE_API_KEY', 'test')
+    monkeypatch.setattr(site_posts_cog.tasks.Loop, 'start', lambda loop: None)
     return site_posts_cog.Site_Posts(Bot())
 
 
@@ -188,3 +191,30 @@ def test_overlapping_runs_send_once(site, cog):
 def test_nothing_due_sends_nothing(site, cog):
     assert asyncio.run(cog.send_due_posts()) == (0, 0)
     assert all(channel.messages == [] for channel in cog.bot.channels.values())
+
+
+def test_missing_env_leaves_the_daily_job_off(site, cog, monkeypatch):
+    started = []
+    monkeypatch.setattr(site_posts_cog.tasks.Loop, 'start', lambda loop: started.append(loop))
+    site_posts_cog.Site_Posts(Bot())
+    assert len(started) == 1
+
+    monkeypatch.delenv('EVENTS_CHANNEL')
+    assert site_posts_cog.Site_Posts(Bot()).missing_env == ['EVENTS_CHANNEL']
+    assert len(started) == 1
+
+
+def test_unreachable_site_tells_the_mods_once(site, cog, monkeypatch):
+    def unreachable():
+        raise requests.ConnectionError('unreachable')
+
+    monkeypatch.setattr(site_posts_cog, 'fetch_announcements', unreachable)
+
+    asyncio.run(cog.daily_site_posts())
+    assert messages(cog, 2) == [site_posts_cog.FAILURE_MESSAGE]
+
+
+def test_format_counts(cog):
+    assert cog.format_counts(0, 0) == 'Nothing to post.'
+    assert cog.format_counts(1, 0) == 'Sent 1 post.'
+    assert cog.format_counts(2, 1) == 'Sent 2 posts. 1 failed.'

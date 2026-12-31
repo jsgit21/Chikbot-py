@@ -1,11 +1,15 @@
 import asyncio
 import os
+import datetime
 import discord
-from discord.ext import commands
+from discord.ext import tasks, commands
 
 from .site_client import fetch_announcements, mark_delivered
+from constants import EST
 
 MARK_ATTEMPTS = 3
+SITE_ENV_NAMES = ['SITE_API_BASE', 'SITE_API_KEY', 'EVENTS_CHANNEL']
+FAILURE_MESSAGE = 'Couldn\'t get today\'s posts from the website. Try /sync_site_posts later.'
 
 
 class Site_Posts(commands.Cog):
@@ -21,10 +25,65 @@ class Site_Posts(commands.Cog):
         # Posts that were sent, but the website doesn't know it yet
         self.unmarked_keys = set()
 
+        self.missing_env = [name for name in SITE_ENV_NAMES if not os.getenv(name)]
+        if self.missing_env:
+            print(f"Site posts are not set up, missing: {', '.join(self.missing_env)}")
+        else:
+            self.daily_site_posts.start()
+
+
+    # Checks
+    async def is_moderator(ctx):
+        author_roles = ctx.author.roles
+        mod_role = discord.utils.get(author_roles, name='Moderator', id=360455451852406797)
+        return mod_role is not None
+
+    # Commands
+    @commands.check(is_moderator)
+    @discord.slash_command(description='''Send any posts the website has ready.''')
+    async def sync_site_posts(self, ctx):
+        if self.missing_env:
+            await ctx.respond('Site posts aren\'t set up yet.', ephemeral=True)
+            return
+
+        await ctx.defer(ephemeral=True)
+        try:
+            sent, failed = await self.send_due_posts()
+            response = self.format_counts(sent, failed)
+        except Exception as e:
+            print(e)
+            response = FAILURE_MESSAGE
+        await ctx.respond(response, ephemeral=True)
+
+    @sync_site_posts.error
+    async def sync_site_posts_error(self, ctx, error):
+        if isinstance(error, discord.errors.CheckFailure):
+            luigi_fu = discord.utils.get(self.bot.emojis, name='luigi_fu')
+            sit = discord.utils.get(self.bot.emojis, name='Sit')
+            msg = f'Moderator privileges are required for this command {sit} {luigi_fu}'
+            await ctx.respond(msg, ephemeral=True)
+        else:
+            raise Exception(error)
+
+
+    @property
+    def mod_channel(self):
+        return self.bot.get_channel(self.CHANNEL_IDS['moderators'])
+
 
     @property
     def dev_channel(self):
         return self.bot.get_channel(self.DEV_CHANNEL_ID)
+
+
+    def format_counts(self, sent, failed):
+        if sent == 0 and failed == 0:
+            return 'Nothing to post.'
+
+        msg = f"Sent {sent} {'post' if sent == 1 else 'posts'}."
+        if failed > 0:
+            msg += f' {failed} failed.'
+        return msg
 
 
     async def send_post(self, post):
@@ -78,6 +137,20 @@ class Site_Posts(commands.Cog):
             await self.dev_channel.send('\n'.join(problems))
 
         return sent, failed
+
+
+    @tasks.loop(time=datetime.time(hour=10, minute=00, tzinfo=EST))
+    async def daily_site_posts(self):
+        try:
+            await self.send_due_posts()
+        except Exception as e:
+            print(e)
+            await self.mod_channel.send(FAILURE_MESSAGE)
+
+
+    @daily_site_posts.before_loop
+    async def before_daily_site_posts(self):
+        await self.bot.wait_until_ready()
 
 
 def setup(bot):
