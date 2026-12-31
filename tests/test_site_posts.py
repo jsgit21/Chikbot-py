@@ -1,4 +1,5 @@
 import asyncio
+import importlib
 import pytest
 import requests
 
@@ -218,3 +219,31 @@ def test_format_counts(cog):
     assert cog.format_counts(0, 0) == 'Nothing to post.'
     assert cog.format_counts(1, 0) == 'Sent 1 post.'
     assert cog.format_counts(2, 1) == 'Sent 2 posts. 1 failed.'
+
+
+def test_failed_dev_report_still_returns_the_counts(site, cog):
+    site.posts = [make_post('a')]
+    site.mark_failures = 3
+    cog.bot.get_channel(3).broken = True
+
+    assert asyncio.run(cog.send_due_posts()) == (1, 0)
+
+
+def test_daily_job_survives_a_failed_mod_message(site, cog, monkeypatch):
+    def unreachable():
+        raise requests.ConnectionError('unreachable')
+
+    monkeypatch.setattr(site_posts_cog, 'fetch_announcements', unreachable)
+    cog.bot.get_channel(2).broken = True
+
+    asyncio.run(cog.daily_site_posts())
+
+
+def test_key_is_stripped(monkeypatch):
+    monkeypatch.setenv('SITE_API_KEY', 'test\n')
+    try:
+        importlib.reload(site_client)
+        assert site_client.site_headers == {'Authorization': 'Bearer test'}
+    finally:
+        monkeypatch.undo()
+        importlib.reload(site_client)

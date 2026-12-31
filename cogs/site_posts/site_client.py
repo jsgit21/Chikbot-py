@@ -5,7 +5,9 @@ from dotenv import load_dotenv
 load_dotenv()
 
 endpoint = f"{os.getenv('SITE_API_BASE')}/api/v1/announcements"
-site_headers = {'Authorization': f"Bearer {os.getenv('SITE_API_KEY')}"}
+# requests prints the whole header in its error if the key has a line break
+site_key = os.getenv('SITE_API_KEY', '').strip()
+site_headers = {'Authorization': f'Bearer {site_key}'}
 TIMEOUT = 10
 
 

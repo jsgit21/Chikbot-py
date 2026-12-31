@@ -134,7 +134,10 @@ class Site_Posts(commands.Cog):
                     problems.append(f'Sent site post `{key}` but couldn\'t mark it delivered')
 
         if problems:
-            await self.dev_channel.send('\n'.join(problems))
+            try:
+                await self.dev_channel.send('\n'.join(problems))
+            except Exception as e:
+                print(e)
 
         return sent, failed
 
@@ -145,7 +148,11 @@ class Site_Posts(commands.Cog):
             await self.send_due_posts()
         except Exception as e:
             print(e)
-            await self.mod_channel.send(FAILURE_MESSAGE)
+            # An error that escapes here would stop the loop until a restart
+            try:
+                await self.mod_channel.send(FAILURE_MESSAGE)
+            except Exception as e:
+                print(e)
 
 
     @daily_site_posts.before_loop
