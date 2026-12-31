@@ -5,8 +5,7 @@ BOARD1_SIZE = 60
 
 def total_tiles(database):
     """The last tile of the whole track: the highest tile_sequence among
-    Major tasks. Phase F: replaces the BOARD1_SIZE + BOARD2_SIZE constant now
-    that Majors live in candyland.task."""
+    Major tasks, which live in candyland.task."""
     return database.get_max_major_tile_sequence()
 
 
